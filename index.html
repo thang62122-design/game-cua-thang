@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Game của Thắng — Thượng Cổ Tu Tiên</title>
+<style>
+  :root {
+    --bg: #080d10;
+    --panel: #0f181d;
+    --panel-2: #142128;
+    --border: #25404b;
+    --jade: #34d399;
+    --jade-dim: #10b981;
+    --gold: #f5c542;
+    --crimson: #f87171;
+    --text: #e6f1ef;
+    --muted: #8ea8b0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at top, #12242c 0%, var(--bg) 68%);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+    padding: 12px;
+  }
+  .app { max-width: 960px; margin: 0 auto; display: grid; gap: 12px; }
+  .card {
+    background: rgba(15, 24, 29, 0.94);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+  }
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+  h1 { font-size: 1.25rem; color: var(--gold); letter-spacing: 0.4px; }
+  .sub { font-size: 0.85rem; color: var(--muted); }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  button {
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 0.88rem;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  button:hover:not(:disabled) { border-color: var(--jade); transform: translateY(-1px); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-jade { background: #0d3b2e; border-color: var(--jade); color: #a7f3d0; font-weight: 600; }
+  .btn-gold { background: #3b2d0b; border-color: var(--gold); color: #fde68a; font-weight: 600; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 8px; margin-top: 10px; }
+  .stat { background: var(--panel-2); border: 1px solid #1d323b; border-radius: 8px; padding: 8px 10px; }
+  .stat .k { font-size: 0.75rem; color: var(--muted); }
+  .stat .v { font-size: 1rem; font-weight: 700; color: var(--jade); margin-top: 2px; }
+  .arena { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 680px) { .arena { grid-template-columns: 1fr; } }
+  .fighter { background: var(--panel-2); border: 1px solid #1f3741; border-radius: 10px; padding: 12px; }
+  .bar { height: 10px; background: #091014; border-radius: 999px; overflow: hidden; margin: 6px 0; border: 1px solid #1e353f; }
+  .bar > i { display: block; height: 100%; background: linear-gradient(90deg, var(--jade-dim), var(--jade)); transition: width 0.2s; }
+  .bar.enemy > i { background: linear-gradient(90deg, #dc2626, var(--crimson)); }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .tab.active { background: var(--jade); color: #052017; border-color: var(--jade); font-weight: 700; }
+  .grid-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+  .item { background: var(--panel-2); border: 1px solid #203944; border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+  .item h3 { font-size: 0.96rem; color: var(--gold); }
+  .item p { font-size: 0.82rem; color: var(--muted); line-height: 1.35; }
+  .log { max-height: 170px; overflow-y: auto; background: #070c0f; border: 1px solid #192b33; border-radius: 8px; padding: 8px; font-size: 0.82rem; display: flex; flex-direction: column; gap: 4px; }
+  textarea { width: 100%; min-height: 110px; background: #070c0f; color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px; font-family: monospace; font-size: 0.78rem; }
+  .badge { display: inline-block; font-size: 0.72rem; padding: 2px 7px; border-radius: 999px; background: #14322b; color: var(--jade); border: 1px solid #255b4e; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="card">
+    <header>
+      <div>
+        <h1>Game của Thắng</h1>
+        <div class="sub" id="realmText">Cảnh giới: Luyện Khí · Chương 1/5</div>
+      </div>
+      <div class="row">
+        <button id="autoBtn" class="btn-jade">Tự chiến: Bật</button>
+        <button id="soundBtn">Âm thanh: Bật</button>
+        <button id="resetBtn">Chơi lại</button>
+      </div>
+    </header>
+    <div class="stats" id="statsBar"></div>
+  </div>
+
+  <div class="card arena">
+    <div class="fighter">
+      <div class="row" style="justify-content:space-between;">
+        <strong>Đạo Hữu Thắng</strong>
+        <span class="badge" id="petBadge">Linh thú: Chưa xuất chiến</span>
+      </div>
+      <div class="bar"><i id="hpBar" style="width:100%"></i></div>
+      <div class="sub" id="hpText">HP: 0 / 0</div>
+      <div class="row" style="margin-top:10px;">
+        <button id="sk1" class="btn-gold">Kiếm Khí</button>
+        <button id="sk2" class="btn-jade">Hồi Xuân</button>
+      </div>
+    </div>
+
+    <div class="fighter">
+      <div class="row" style="justify-content:space-between;">
+        <strong id="enemyName">Yêu Thú</strong>
+        <span class="badge" id="stageBadge">Ải 1/3</span>
+      </div>
+      <div class="bar enemy"><i id="enemyHpBar" style="width:100%"></i></div>
+      <div class="sub" id="enemyHpText">HP: 0 / 0</div>
+      <div class="sub" id="artBadge" style="margin-top:10px;">Pháp bảo: Chưa trang bị</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="tabs">
+      <button class="tab active" data-tab="story">Cốt Truyện</button>
+      <button class="tab" data-tab="pets">Linh Thú</button>
+      <button class="tab" data-tab="arts">Pháp Bảo</button>
+      <button class="tab" data-tab="save">Lưu Trữ</button>
+    </div>
+    <div id="tabContent"></div>
+  </div>
+
+  <div class="card">
+    <div class="sub" style="margin-bottom:6px;">Nhật ký tu tiên</div>
+    <div class="log" id="logBox"></div>
+  </div>
+</div>
+
+<script>
+const CHAPTERS = [
+  { id: 1, name: "Thanh Vân Sơn Môn", enemy: "Hắc Phong Lang", lore: "Khởi đầu hành trình, thu thập linh khí và đánh thức bản mệnh.", rewardLinhThach: 120 },
+  { id: 2, name: "U Minh Đầm Lầy", enemy: "Xà Yêu Trấn Thủy", lore: "Đầm độc ẩn chứa cổ thú, cần linh thú hộ thân vượt chướng khí.", rewardLinhThach: 260 },
+  { id: 3, name: "Vạn Kiếm Cốc", enemy: "Kiếm Hồn Thủ Vệ", lore: "Kiếm ý ngút trời, rèn pháp bảo sắc bén mới mong phá trận.", rewardLinhThach: 500 },
+  { id: 4, name: "Hỏa Vân Động", enemy: "Viêm Ma Vương", lore: "Lửa trời rực cháy, thử thách cảnh giới và sức chịu đựng.", rewardLinhThach: 900 },
+  { id: 5, name: "Thượng Cổ Thần Điện", enemy: "Thái Cổ Đế Tôn", lore: "Ngưỡng cửa phi thăng, chứng minh đạo tâm của Thắng.", rewardLinhThach: 1600 }
+];
+
+const PETS = [
+  { id: "bach_ho", name: "Bạch Hổ", atkBonus: 18, cost: 150, desc: "Sát thương kim khí sắc bén." },
+  { id: "thanh_long", name: "Thanh Long", atkBonus: 36, cost: 420, desc: "Hô mưa gọi gió, tăng mạnh công kích." },
+  { id: "chu_tuoc", name: "Chu Tước", atkBonus: 72, cost: 900, desc: "Thần điểu hỏa diễm thiêu rụi yêu tà." },
+  { id: "huyen_vu", name: "Huyền Vũ", atkBonus: 130, cost: 1650, desc: "Trấn thủ tứ phương, công thủ toàn diện." }
+];
+
+const ARTS = [
+  { id: "hien_vien", name: "Hiên Viên Kiếm", power: 24, cost: 140, desc: "Cổ kiếm chém rách tầng mây." },
+  { id: "thai_cuc", name: "Thái Cực Đồ", power: 48, cost: 380, desc: "Diễn hóa âm dương, hóa giải sát khí." },
+  { id: "dong_hoang", name: "Đông Hoàng Chung", power: 88, cost: 820, desc: "Chung ngân chấn động càn khôn." },
+  { id: "cuu_thien", name: "Cửu Thiên Thần Lô", power: 155, cost: 1500, desc: "Luyện hóa vạn vật thành đan dược." }
+];
+
+const REALMS = ["Luyện Khí", "Trúc Cơ", "Kim Đan", "Nguyên Anh", "Hóa Thần", "Độ Kiếp", "Phi Thăng"];
+const SAVE_KEY = "game_cua_thang_save_v1";
+
+const defaultState = () => ({
+  chapter: 1,
+  stage: 1,
+  realmLv: 0,
+  exp: 0,
+  linhThach: 100,
+  hp: 220,
+  cd1: 0,
+  cd2: 0,
+  auto: true,
+  sound: true,
+  activeTab: "story",
+  pets: {},
+  equippedPet: null,
+  arts: {},
+  equippedArt: null,
+  claimedChapters: []
+});
+
+let state = loadState();
+let enemyHp = getEnemyMaxHp();
+let audioCtx = null;
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    return raw ? { ...defaultState(), ...JSON.parse(raw) } : defaultState();
+  } catch { return defaultState(); }
+}
+
+function saveState() {
+  localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+}
+
+function beep(freq = 520, dur = 0.08) {
+  if (!state.sound) return;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.frequency.value = freq;
+    g.gain.value = 0.04;
+    osc.connect(g); g.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + dur);
+  } catch {}
+}
+
+function log(msg) {
+  const box = document.getElementById("logBox");
+  const div = document.createElement("div");
+  div.textContent = `[${new Date().toLocaleTimeString("vi-VN", { hour12: false })}] ${msg}`;
+  box.prepend(div);
+  while (box.children.length > 40) box.lastChild.remove();
+}
+
+function getHeroStats() {
+  const petLv = state.equippedPet ? (state.pets[state.equippedPet] || 1) : 0;
+  const petBase = state.equippedPet ? PETS.find(p => p.id === state.equippedPet).atkBonus : 0;
+  const artLv = state.equippedArt ? (state.arts[state.equippedArt] || 1) : 0;
+  const artBase = state.equippedArt ? ARTS.find(a => a.id === state.equippedArt).power : 0;
+  const atk = Math.round(28 + state.realmLv * 22 + petBase * petLv * 0.6 + artBase * artLv * 0.7);
+  const maxHp = Math.round(220 + state.realmLv * 110 + artLv * 35);
+  const needExp = Math.round(100 * Math.pow(1.45, state.realmLv));
+  return { atk, maxHp, needExp };
+}
+
+function getEnemyMaxHp() {
+  return Math.round(140 * Math.pow(1.38, (state.chapter - 1) * 3 + (state.stage - 1)));
+}
+
+function getEnemyAtk() {
+  return Math.round(14 * Math.pow(1.24, (state.chapter - 1) * 3 + (state.stage - 1)));
+}
+
+function addExp(amount) {
+  state.exp += amount;
+  let { needExp } = getHeroStats();
+  while (state.exp >= needExp && state.realmLv < REALMS.length - 1) {
+    state.exp -= needExp;
+    state.realmLv += 1;
+    beep(780, 0.16);
+    log(`Đột phá thành công! Cảnh giới mới: ${REALMS[state.realmLv]}.`);
+    state.hp = getHeroStats().maxHp;
+    needExp = getHeroStats().needExp;
+  }
+}
+
+function tickCombat() {
+  const hero = getHeroStats();
+  if (state.hp > hero.maxHp) state.hp = hero.maxHp;
+  if (state.cd1 > 0) state.cd1 = Math.max(0, state.cd1 - 1);
+  if (state.cd2 > 0) state.cd2 = Math.max(0, state.cd2 - 1);
+
+  if (state.auto) {
+    enemyHp -= hero.atk;
+    if (enemyHp <= 0) {
+      const gain = 25 + state.chapter * 18 + state.stage * 8;
+      state.linhThach += gain;
+      addExp(30 + state.chapter * 12);
+      const ch = CHAPTERS[state.chapter - 1];
+      log(`Hạ gục ${ch.enemy} (Ải ${state.stage}), nhận +${gain} Linh Thạch.`);
+      if (state.stage < 3) {
+        state.stage += 1;
+      } else if (state.chapter < CHAPTERS.length) {
+        state.chapter += 1;
+        state.stage = 1;
+        log(`Mở khóa chương mới: ${CHAPTERS[state.chapter - 1].name}!`);
+      } else {
+        state.stage = 3;
+      }
+      enemyHp = getEnemyMaxHp();
+    } else {
+      state.hp -= Math.max(4, Math.round(getEnemyAtk() - hero.atk * 0.15));
+      if (state.hp <= 0) {
+        state.hp = Math.round(hero.maxHp * 0.7);
+        log("Trọng thương hồi sức tại sơn môn.");
+      }
+    }
+  }
+  saveState();
+  render();
+}
+
+function renderStats() {
+  const hero = getHeroStats();
+  const ch = CHAPTERS[state.chapter - 1];
+  document.getElementById("realmText").textContent = `Cảnh giới: ${REALMS[state.realmLv]} · Chương ${state.chapter}/5 (${ch.name})`;
+  document.getElementById("statsBar").innerHTML = `
+    <div class="stat"><div class="k">Công kích</div><div class="v">${hero.atk}</div></div>
+    <div class="stat"><div class="k">Linh Thạch</div><div class="v">${state.linhThach}</div></div>
+    <div class="stat"><div class="k">Tu vi</div><div class="v">${state.exp}/${hero.needExp}</div></div>
+    <div class="stat"><div class="k">Linh thú / Pháp bảo</div><div class="v">${Object.keys(state.pets).length}/${PETS.length} · ${Object.keys(state.arts).length}/${ARTS.length}</div></div>
+  `;
+  const eMax = getEnemyMaxHp();
+  document.getElementById("enemyName").textContent = ch.enemy;
+  document.getElementById("stageBadge").textContent = `Ải ${state.stage}/3`;
+  document.getElementById("hpBar").style.width = `${Math.max(0, (state.hp / hero.maxHp) * 100)}%`;
+  document.getElementById("hpText").textContent = `HP: ${Math.max(0, state.hp)} / ${hero.maxHp}`;
+  document.getElementById("enemyHpBar").style.width = `${Math.max(0, (enemyHp / eMax) * 100)}%`;
+  document.getElementById("enemyHpText").textContent = `HP: ${Math.max(0, enemyHp)} / ${eMax}`;
+  const petObj = state.equippedPet ? PETS.find(p => p.id === state.equippedPet) : null;
+  const artObj = state.equippedArt ? ARTS.find(a => a.id === state.equippedArt) : null;
+  document.getElementById("petBadge").textContent = petObj ? `Linh thú: ${petObj.name} Lv.${state.pets[petObj.id]}` : "Linh thú: Chưa xuất chiến";
+  document.getElementById("artBadge").textContent = artObj ? `Pháp bảo: ${artObj.name} Lv.${state.arts[artObj.id]}` : "Pháp bảo: Chưa trang bị";
+  document.getElementById("autoBtn").textContent = `Tự chiến: ${state.auto ? "Bật" : "Tắt"}`;
+  document.getElementById("soundBtn").textContent = `Âm thanh: ${state.sound ? "Bật" : "Tắt"}`;
+  document.getElementById("sk1").textContent = state.cd1 ? `Kiếm Khí (${state.cd1}s)` : "Kiếm Khí";
+  document.getElementById("sk2").textContent = state.cd2 ? `Hồi Xuân (${state.cd2}s)` : "Hồi Xuân";
+  document.getElementById("sk1").disabled = state.cd1 > 0;
+  document.getElementById("sk2").disabled = state.cd2 > 0;
+}
+
+function renderTab() {
+  const wrap = document.getElementById("tabContent");
+  if (state.activeTab === "story") {
+    wrap.innerHTML = `<div class="grid-list">${CHAPTERS.map(c => {
+      const unlocked = state.chapter >= c.id;
+      const claimed = state.claimedChapters.includes(c.id);
+      return `<div class="item">
+        <h3>Chương ${c.id}:${c.name}</h3>
+        <p>${c.lore}</p>
+        <p class="sub">Thưởng: ${c.rewardLinhThach} Linh Thạch</p>
+        <button class="btn-gold" ${(!unlocked \vert{}\vert{} claimed) ? "disabled" : ""} onclick="claimChapter(${c.id})">
+          ${claimed ? "Đã nhận" : unlocked ? "Nhận thưởng" : "Chưa mở"}
+        </button>
+      </div>`;
+    }).join("")}</div>`;
+  } else if (state.activeTab === "pets") {
+    wrap.innerHTML = `<div class="grid-list">${PETS.map(p => {
+      const lv = state.pets[p.id] || 0;
+      const price = Math.round(p.cost * Math.pow(1.4, lv));
+      const eq = state.equippedPet === p.id;
+      return `<div class="item">
+        <h3>${p.name}${lv ? `(Lv.${lv})` : ""}</h3>
+        <p>${p.desc} (+${p.atkBonus} công nền)</p>
+        <div class="row">
+          <button class="btn-jade" ${state.linhThach < price ? "disabled" : ""} onclick="upgradePet('${p.id}')">${lv ? "Nuôi" : "Thu phục"} (${price})</button>${lv ? `<button onclick="equipPet('${p.id}')">${eq ? "Đang dùng" : "Xuất chiến"}</button>` : ""}
+        </div>
+      </div>`;
+    }).join("")}</div>`;
+  } else if (state.activeTab === "arts") {
+    wrap.innerHTML = `<div class="grid-list">${ARTS.map(a => {
+      const lv = state.arts[a.id] || 0;
+      const price = Math.round(a.cost * Math.pow(1.4, lv));
+      const eq = state.equippedArt === a.id;
+      return `<div class="item">
+        <h3>${a.name}${lv ? `(Lv.${lv})` :
